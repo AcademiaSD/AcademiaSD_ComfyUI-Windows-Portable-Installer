@@ -1,0 +1,11 @@
+# Created by the installer
+/ComfyUI/
+/python_embeded/
+/update/
+/_old*/
+/run_ComfyUI.bat
+/convert_log.txt
+/_tools/*
+!/_tools/*.ps1
+!/_tools/convert_env.py
+__pycache__/

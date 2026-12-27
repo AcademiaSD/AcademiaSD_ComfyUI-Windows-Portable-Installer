@@ -1,0 +1,4 @@
+# Keep the exact bytes: .bat and .ps1 files need CRLF, also in the ZIP download
+* -text
+.gitattributes export-ignore
+.gitignore export-ignore
