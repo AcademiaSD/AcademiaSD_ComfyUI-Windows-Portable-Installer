@@ -2,7 +2,7 @@
 
 **One-click, fully portable [ComfyUI](https://github.com/Comfy-Org/ComfyUI) for Windows, powered by [uv](https://github.com/astral-sh/uv).** No need to install Python or Git, and no administrator rights: everything stays inside one folder.
 
-By [AcademiaSD](https://www.youtube.com/@Academia_SD) · [Español](#español)
+By [AcademiaSD](https://www.youtube.com/@Academia_SD) · [Español](#español) · [Linux version](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer)
 
 > Windows only. This is a community installer, not an official ComfyUI project.
 

@@ -126,7 +126,7 @@ function New-Section([string]$Name, [string]$BasePath, [bool]$IsDefault, $Rows) 
 function Invoke-Py([string]$Code, [string]$Arg) {
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     try {
-        $out = & $Py -c $Code $Arg 2>&1 | ForEach-Object { "$_" }
+        $out = & $Py -s -c $Code $Arg 2>&1 | ForEach-Object { "$_" }
         return @{ Code = $LASTEXITCODE; Out = ($out -join "`n") }
     } finally { $ErrorActionPreference = $old }
 }

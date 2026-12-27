@@ -314,9 +314,9 @@ function Test-NvidiaDriver($Plan, $Spec) {
 function Install-PortablePython([string]$Version) {
     Write-Step ((T "Installing portable Python $Version (downloaded by uv)" "Instalando Python $Version portable (descargado por uv)"))
     if (Test-Path $Py) {
-        $v = & $Py -c "import sys;print('%d.%d' % sys.version_info[:2])"
+        $v = & $Py -s -c "import sys;print('%d.%d' % sys.version_info[:2])"
         if ($v -eq $Version) {
-            Write-Ok "$(T 'Existing' 'Existente') python_embeded: Python $(& $Py -c "import platform;print(platform.python_version())")"
+            Write-Ok "$(T 'Existing' 'Existente') python_embeded: Python $(& $Py -s -c "import platform;print(platform.python_version())")"
             Get-ChildItem $PyDir -Recurse -Filter 'EXTERNALLY-MANAGED' -ErrorAction SilentlyContinue | Remove-Item -Force
             & $UvExe pip install --python "$Py" -U pip setuptools wheel uv pygit2 2>&1 | Out-Null
             return
@@ -337,11 +337,11 @@ function Install-PortablePython([string]$Version) {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     # allow pip / uv pip to install into this interpreter (it is ours, not the system's)
     Get-ChildItem $PyDir -Recurse -Filter 'EXTERNALLY-MANAGED' -ErrorAction SilentlyContinue | Remove-Item -Force
-    & $Py -m ensurepip --upgrade 2>&1 | Out-Null
+    & $Py -s -m ensurepip --upgrade 2>&1 | Out-Null
     # pygit2 is required by the official update\update.py (the official portable ships it too)
     & $UvExe pip install --python "$Py" -U pip setuptools wheel uv pygit2 2>&1 | Out-Null
     if (-not (Test-Path $Py)) { Stop-WithError 'python_embeded\python.exe missing' }
-    Write-Ok "python_embeded: Python $(& $Py -c "import platform;print(platform.python_version())")"
+    Write-Ok "python_embeded: Python $(& $Py -s -c "import platform;print(platform.python_version())")"
 }
 
 # ---------------------------------------------------------------- ComfyUI
@@ -497,7 +497,7 @@ function Save-Profile($Plan, $Spec) {
 function Read-Profile { if (Test-Path $ProfileFile) { return (Get-Content $ProfileFile -Raw | ConvertFrom-Json) } return $null }
 
 function Get-TorchInfo {
-    $o = & $Py -c "import torch;ok=torch.cuda.is_available() or (hasattr(torch,'xpu') and torch.xpu.is_available());n=torch.cuda.get_device_name(0) if torch.cuda.is_available() else '';print(torch.__version__+'|'+str(ok)+'|'+n)" 2>$null
+    $o = & $Py -s -c "import torch;ok=torch.cuda.is_available() or (hasattr(torch,'xpu') and torch.xpu.is_available());n=torch.cuda.get_device_name(0) if torch.cuda.is_available() else '';print(torch.__version__+'|'+str(ok)+'|'+n)" 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $o) { return $null }
     $p = "$o".Trim() -split '\|'
     return [pscustomobject]@{ Version = $p[0]; Gpu = ($p[1] -eq 'True'); Device = $p[2] }
@@ -539,7 +539,7 @@ function Get-SageWheelUrl([string]$TorchVersion) {
     $tv = [version](($TorchVersion -split '\+')[0])
     $cu = if ($TorchVersion -match '\+(cu\d+)') { $Matches[1] } else { '' }
     $cuMajor = if ($cu -match '^cu(\d\d)') { $Matches[1] } else { '' }
-    $pyMinor = [int](& $Py -c "import sys;print(sys.version_info[1])")
+    $pyMinor = [int](& $Py -s -c "import sys;print(sys.version_info[1])")
     $rels = Get-Json 'https://api.github.com/repos/woct0rdho/SageAttention/releases?per_page=30'
     if (-not $rels) { return $null }
     $cands = @()
@@ -590,7 +590,7 @@ function Install-Sage {
 
     Write-Info (T 'Testing Triton + SageAttention on the GPU (first run compiles, ~1 min)...' 'Probando Triton + SageAttention en la GPU (la primera vez compila, ~1 min)...')
     $test = "import torch, triton; from sageattention import sageattn; q=torch.randn(1,8,256,64,dtype=torch.float16,device='cuda'); o=sageattn(q,q,q,tensor_layout='HND'); torch.cuda.synchronize(); print('triton', triton.__version__, '| sage OK', tuple(o.shape))"
-    & $Py -c $test
+    & $Py -s -c $test
     if ($LASTEXITCODE -ne 0) {
         Write-Err (T 'The SageAttention test failed. ComfyUI will still work without it.' 'La prueba de SageAttention fallo. ComfyUI seguira funcionando sin ella.')
         & $UvExe pip uninstall --python "$Py" sageattention | Out-Null
@@ -656,7 +656,8 @@ function Get-OldEnvironment {
         $cfg = Join-Path $p 'pyvenv.cfg'
         if (Test-Path $cfg) { $m = [regex]::Match((Get-Content $cfg -Raw), '(?m)^version(_info)?\s*=\s*(\d+\.\d+)'); if ($m.Success) { $v = $m.Groups[2].Value } }
         if (-not $v) { $dll = Get-ChildItem -LiteralPath $p -Filter 'python3*.dll' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^python3(\d+)\.dll$' } | Select-Object -First 1; if ($dll) { $v = "3.$([regex]::Match($dll.Name, '^python3(\d+)').Groups[1].Value)" } }
-        $found += [pscustomobject]@{ Path = $p; Version = $v; Packages = $n; Torch = $torch }
+        $numpy1 = @(Get-ChildItem -LiteralPath $sp -Directory -Filter 'numpy-1.*.dist-info' -ErrorAction SilentlyContinue).Count -gt 0
+        $found += [pscustomobject]@{ Path = $p; Version = $v; Packages = $n; Torch = $torch; Numpy1 = $numpy1 }
     }
     return @($found | Sort-Object @{ e = 'Torch'; Descending = $true }, @{ e = 'Packages'; Descending = $true })
 }
@@ -859,6 +860,8 @@ function Invoke-Convert {
     else { Write-Warn (T 'No venv or python_embeded found: only the requirements of ComfyUI and of your nodes will be installed.' 'No hay venv ni python_embeded: solo se instalaran los requisitos de ComfyUI y de tus nodos.') }
 
     $plan = Get-GpuPlan
+    # numpy 1.x does not exist for Python 3.13 and old nodes may not work with numpy 2
+    if ($old -and $old.Numpy1) { $plan.Python = '3.12' }
     Write-Info "GPU           $($plan.Name)"
     if ($plan.Note) { Write-Warn $plan.Note }
     try {
