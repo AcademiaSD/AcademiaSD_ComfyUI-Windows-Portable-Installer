@@ -54,6 +54,11 @@ $UvDir = Join-Path $Tools 'uv'
 $UvExe = Join-Path $UvDir 'uv.exe'
 $GitDir = Join-Path $Tools 'git'
 $ProfileFile = Join-Path $Tools 'profile.json'
+$LangFile = Join-Path $Tools 'model_paths_editor_lang.txt'   # language chosen in the windows of 3 and 4 or in the menu of 6
+if ($Mode -eq 'Extra' -and $Lang -eq 'auto' -and (Test-Path $LangFile)) {
+    $saved = "$(Get-Content $LangFile -TotalCount 1)".Trim()
+    if ($saved -in 'en', 'es') { $Es = $saved -eq 'es' }
+}
 
 # ---------------------------------------------------------------- output
 function Write-Step($t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Cyan }
@@ -64,8 +69,9 @@ function Write-Err($t) { Write-Host "    [ERROR] $t" -ForegroundColor Red }
 function Stop-WithError($t) { Write-Err $t; if ($Mode -eq 'Convert') { Invoke-Undo }; Write-Host ""; exit 1 }
 
 function Ask-YesNo([string]$Question, [bool]$Default = $true, [int]$Timeout = 20) {
-    $hint = if ($Default) { '[Y/n]' } else { '[y/N]' }
-    $defTxt = if ($Default) { 'Y' } else { 'N' }
+    $yes = T 'Y' 'S'
+    $hint = if ($Default) { "[$yes/n]" } else { "[$($yes.ToLower())/N]" }
+    $defTxt = if ($Default) { $yes } else { 'N' }
     if ($Unattended) { Write-Info "$Question $hint -> $defTxt"; return $Default }
     Write-Host ""
     Write-Host "    $Question $hint (auto: $defTxt, ${Timeout}s): " -ForegroundColor White -NoNewline
@@ -76,7 +82,7 @@ function Ask-YesNo([string]$Question, [bool]$Default = $true, [int]$Timeout = 20
             if ([Console]::KeyAvailable) {
                 $k = [Console]::ReadKey($true)
                 if ($k.Key -eq 'Enter') { Write-Host $defTxt; return $Default }
-                if ($k.KeyChar -match '[yYsS]') { Write-Host 'Y'; return $true }
+                if ($k.KeyChar -match '[yYsS]') { Write-Host $yes; return $true }
                 if ($k.KeyChar -match '[nN]') { Write-Host 'N'; return $false }
             }
             Start-Sleep -Milliseconds 100
@@ -1165,6 +1171,7 @@ function Show-ExtraMenu {
         Write-Host ""
         Write-Host "    1. $(T 'Install a custom node from its URL' 'Instalar un custom node con su URL')"
         Write-Host "    2. $(T 'Install / update the ComfyUI MCP (control ComfyUI from an AI agent)' 'Instalar / actualizar el MCP de ComfyUI (controlar ComfyUI desde un agente de IA)')"
+        Write-Host "    3. $(T "Cambiar a espa$([char]0xF1)ol" 'Switch to English')"
         Write-Host "    0. $(T 'Exit' 'Salir')"
         Write-Host ""
         $o = Read-Host "    $(T 'Option' 'Opcion')"
@@ -1176,6 +1183,10 @@ function Show-ExtraMenu {
                 if ("$u".Trim()) { Install-CustomNode $u | Out-Null }
             }
             '2' { Install-Mcp | Out-Null }
+            '3' {
+                $script:Es = -not $Es
+                try { Set-Content -LiteralPath $LangFile -Value (T 'en' 'es') -Encoding ASCII -ErrorAction Stop } catch { }
+            }
             '0' { return }
         }
     }

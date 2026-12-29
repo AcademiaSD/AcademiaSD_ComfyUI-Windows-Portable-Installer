@@ -55,7 +55,7 @@ The old Python and `.bat` files are moved to `_old\`, not deleted. If ComfyUI ca
 
 ## Extra tools
 
-Run `6_Extra_Tools.bat` and choose an option:
+Run `6_Extra_Tools.bat` and choose an option (option 3 switches between English and Spanish):
 
 1. **Install a custom node from its URL**, with or without `.git` (for example `https://github.com/AcademiaSD/comfyui_AcademiaSD`). It also installs the packages of the node without replacing your PyTorch. If the node is already installed, it offers to update it. Custom nodes run code on your PC: install only those you trust.
 2. **Install or update the ComfyUI MCP**, to control your ComfyUI from Claude Code, Codex, Claude Desktop, Cursor and other AI agents. It installs the official [comfy-mcp](https://github.com/Comfy-Org/comfy-mcp) (beta) in its own environment and shows the data to connect your agent, also saved in `_tools\mcp\MCP_connection.txt`.
@@ -113,7 +113,7 @@ El Python y los `.bat` antiguos pasan a `_old\`, no se borran. Si ComfyUI no pue
 
 ### Herramientas extra
 
-Ejecuta `6_Extra_Tools.bat` y elige una opción:
+Ejecuta `6_Extra_Tools.bat` y elige una opción (la 3 cambia entre español e inglés):
 
 1. **Instalar un custom node con su URL**, con o sin `.git` (por ejemplo `https://github.com/AcademiaSD/comfyui_AcademiaSD`). También instala los paquetes del nodo sin cambiar tu PyTorch. Si ya está instalado, ofrece actualizarlo. Los custom nodes ejecutan código en tu PC: instala solo los que sean de confianza.
 2. **Instalar o actualizar el MCP de ComfyUI**, para controlar tu ComfyUI desde Claude Code, Codex, Claude Desktop, Cursor y otros agentes de IA. Instala el oficial [comfy-mcp](https://github.com/Comfy-Org/comfy-mcp) (beta) en su propio entorno y muestra los datos para conectar tu agente, que también guarda en `_tools\mcp\MCP_connection.txt`.

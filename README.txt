@@ -25,7 +25,7 @@ Linux: https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer
     AUTO marks the best ones for your GPU, VRAM, RAM and disks; you can change
     them by hand. Save Config applies them to run_ComfyUI.bat (updates keep
     them) and Restore Default goes back to the installer options.
- 8. Optional: 6_Extra_Tools.bat = menu with extra tools:
+ 8. Optional: 6_Extra_Tools.bat = menu with extra tools (English/Spanish):
     1 = install (or update) a custom node from its URL, with its packages.
     2 = install (or update) the official ComfyUI MCP to control ComfyUI from
         AI agents (Claude Code, Codex, Claude Desktop, Cursor...). It shows the
@@ -70,7 +70,7 @@ Linux: https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer
     AUTO marca las mejores para tu GPU, VRAM, RAM y discos; puedes cambiarlas a
     mano. Guardar config las aplica a run_ComfyUI.bat (se conservan al
     actualizar) y Restaurar valores vuelve a las del instalador.
- 8. Opcional: 6_Extra_Tools.bat = menu con herramientas extra:
+ 8. Opcional: 6_Extra_Tools.bat = menu con herramientas extra (español/ingles):
     1 = instalar (o actualizar) un custom node con su URL, con sus paquetes.
     2 = instalar (o actualizar) el MCP oficial de ComfyUI para controlar ComfyUI
         desde agentes de IA (Claude Code, Codex, Claude Desktop, Cursor...).
