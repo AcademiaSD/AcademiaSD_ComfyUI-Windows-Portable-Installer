@@ -25,6 +25,13 @@ Linux: https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer
     AUTO marks the best ones for your GPU, VRAM, RAM and disks; you can change
     them by hand. Save Config applies them to run_ComfyUI.bat (updates keep
     them) and Restore Default goes back to the installer options.
+ 8. Optional: 6_Extra_Tools.bat = menu with extra tools:
+    1 = install (or update) a custom node from its URL, with its packages.
+    2 = install (or update) the official ComfyUI MCP to control ComfyUI from
+        AI agents (Claude Code, Codex, Claude Desktop, Cursor...). It shows the
+        data to connect the agent. For agents that ask for a URL: open
+        run_MCP_Server.bat and use http://127.0.0.1:8765/mcp (no user, no
+        password, only from this PC).
 
  CONVERT / REPAIR AN OLD COMFYUI (manual with venv, or official portable)
   - Close ComfyUI and extract the ZIP NEXT TO your ComfyUI folder:
@@ -63,6 +70,13 @@ Linux: https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer
     AUTO marca las mejores para tu GPU, VRAM, RAM y discos; puedes cambiarlas a
     mano. Guardar config las aplica a run_ComfyUI.bat (se conservan al
     actualizar) y Restaurar valores vuelve a las del instalador.
+ 8. Opcional: 6_Extra_Tools.bat = menu con herramientas extra:
+    1 = instalar (o actualizar) un custom node con su URL, con sus paquetes.
+    2 = instalar (o actualizar) el MCP oficial de ComfyUI para controlar ComfyUI
+        desde agentes de IA (Claude Code, Codex, Claude Desktop, Cursor...).
+        Muestra los datos para conectar el agente. Si el agente pide una URL:
+        abre run_MCP_Server.bat y usa http://127.0.0.1:8765/mcp (sin usuario ni
+        clave, solo desde este PC).
 
  CONVERTIR / REPARAR UN COMFYUI ANTIGUO (manual con venv, o portable oficial)
   - Cierra ComfyUI y descomprime el ZIP AL LADO de tu carpeta ComfyUI:

@@ -4,8 +4,10 @@
 /update/
 /_old*/
 /run_ComfyUI.bat
+/run_MCP_Server.bat
 /convert_log.txt
 /_tools/*
 !/_tools/*.ps1
 !/_tools/convert_env.py
+!/_tools/mcp_start.py
 __pycache__/

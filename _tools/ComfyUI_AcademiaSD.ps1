@@ -16,18 +16,21 @@
 #  - ComfyUI-Manager (now built into ComfyUI) with the classic (legacy) UI
 #  - Optional Triton + SageAttention, versions selected automatically
 #
-#  -Mode Install | Update | Sage | Convert (old manual / portable installation -> this one)
+#  -Mode Install | Update | Sage | Convert (old manual / portable installation -> this one) | Extra (menu)
+#     Extra without menu: -NodeUrl <url>  or  -InstallMcp
 #  -Gpu auto | nvidia | nvidia-legacy | amd | intel | cpu
 #  -Unattended  -Sage  -Lang auto|en|es
 # =====================================================================
 param(
-    [ValidateSet('Install', 'Update', 'Sage', 'Convert')]
+    [ValidateSet('Install', 'Update', 'Sage', 'Convert', 'Extra')]
     [string]$Mode = 'Install',
     [ValidateSet('auto', 'nvidia', 'nvidia-legacy', 'amd', 'intel', 'cpu')]
     [string]$Gpu = 'auto',
     [switch]$Unattended,
     [switch]$Sage,
     [switch]$NoUpdate,
+    [string]$NodeUrl = '',
+    [switch]$InstallMcp,
     [ValidateSet('auto', 'en', 'es')]
     [string]$Lang = 'auto'
 )
@@ -940,7 +943,7 @@ function Invoke-Convert {
     $script:Undo.Clear()   # it works: the new Python stays
 
     # old launchers
-    $ours = @('1_Install_ComfyUI_AcademiaSD.bat', '2_Install_Triton_SageAttention.bat', '3_Edit_Model_Paths.bat', '4_Launch_Options.bat', '5_Convert_Old_ComfyUI.bat', 'Update_ComfyUI.bat')
+    $ours = @('1_Install_ComfyUI_AcademiaSD.bat', '2_Install_Triton_SageAttention.bat', '3_Edit_Model_Paths.bat', '4_Launch_Options.bat', '5_Convert_Old_ComfyUI.bat', '6_Extra_Tools.bat', 'Update_ComfyUI.bat', 'run_MCP_Server.bat')
     $commands = @()
     $moved = 0
     $items = @(Get-ChildItem -LiteralPath $Base -File | Where-Object { $_.Extension -in '.bat', '.cmd' -and $_.Name -notin $ours } | ForEach-Object { [pscustomobject]@{ P = $_.FullName; S = 'bat' } })
@@ -979,6 +982,203 @@ function Invoke-Convert {
         $commands | ForEach-Object { Write-Info "  $_" }
     }
     Write-Info (T "When everything works for you, you can delete $(Split-Path $OldDir -Leaf)\ to free space." "Cuando compruebes que todo va bien puedes borrar $(Split-Path $OldDir -Leaf)\ para liberar espacio.")
+}
+
+# ================================================================ EXTRA TOOLS (6_Extra_Tools.bat)
+function Get-RunningComfy {
+    return @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'python*' -and "$($_.CommandLine)" -match 'main\.py' -and ("$($_.ExecutablePath) $($_.CommandLine)").IndexOf("$Base\", [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+}
+
+function Wait-ComfyClosed {
+    while (@(Get-RunningComfy).Count) {
+        Write-Warn (T 'ComfyUI is open. Close it to install the packages of the node.' 'ComfyUI esta abierto. Cierralo para instalar los paquetes del nodo.')
+        if ($Unattended) { return $false }
+        $a = Read-Host "    $(T 'Press Enter when it is closed (S = skip the packages)' 'Pulsa Enter cuando este cerrado (S = saltar los paquetes)')"
+        if ($a -match '^[sS]') { return $false }
+    }
+    return $true
+}
+
+# https://github.com/owner/repo  |  .../repo.git  |  .../repo/tree/branch  |  github.com/owner/repo
+function ConvertFrom-NodeUrl([string]$Text) {
+    $t = $Text.Trim().Trim('"', "'", '<', '>').Trim() -replace '^git\s+clone\s+', '' -replace '[?#].*$', ''
+    $m = [regex]::Match($t, '^(?:https?://)?(?:www\.)?([A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,})/([A-Za-z0-9_][\w.-]*)/([\w.-]+?)(?:\.git)?(?:/tree/([\w][\w./-]*?))?/*$')
+    if (-not $m.Success -or $m.Groups[3].Value -match '^\.+$') { return $null }
+    return [pscustomobject]@{
+        Url = "https://$($m.Groups[1].Value)/$($m.Groups[2].Value)/$($m.Groups[3].Value).git"
+        Name = $m.Groups[3].Value; Branch = $m.Groups[4].Value
+    }
+}
+
+function Install-NodeRequirements([string]$Dir) {
+    $req = Join-Path $Dir 'requirements.txt'
+    $setup = Join-Path $Dir 'install.py'
+    if (-not (Test-Path -LiteralPath $req) -and -not (Test-Path -LiteralPath $setup)) { Write-Ok (T 'This node needs no extra packages' 'Este nodo no necesita paquetes extra'); return $true }
+    if (-not (Wait-ComfyClosed)) { Write-Warn (T 'Packages not installed: run this option again with ComfyUI closed.' 'Paquetes sin instalar: repite esta opcion con ComfyUI cerrado.'); return $false }
+    $ok = $true
+    if (Test-Path -LiteralPath $req) {
+        Write-Step (T 'Installing the packages of the node' 'Instalando los paquetes del nodo')
+        # nodes must not replace the PyTorch chosen by the installer
+        $script:OldDir = Join-Path $env:TEMP "comfy_node_$PID"
+        New-Item -ItemType Directory -Force $OldDir | Out-Null
+        $ov = Join-Path $OldDir 'torch_versions.txt'
+        $vers = & $Py -s -c "import importlib.metadata as m; print('\n'.join(n+'=='+m.version(n) for n in ('torch','torchvision','torchaudio') if any(d.metadata['Name']==n for d in m.distributions())))"
+        Set-Content $ov $vers -Encoding ASCII
+        & $UvExe pip install -r "$req" --overrides "$ov" --python "$Py" | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn (T 'They could not be installed together. Trying one by one...' 'No se pudieron instalar juntos. Probando uno a uno...')
+            foreach ($l in [IO.File]::ReadAllLines($req)) {
+                $l = ($l -replace '(^|\s)#.*$', '').Trim()
+                if (-not $l -or $l.StartsWith('-')) { continue }
+                if (Install-OneRequirement $l $ov) { Write-Ok $l } else { Write-Err $l; $ok = $false }
+            }
+        }
+        Remove-Item $OldDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if (Test-Path -LiteralPath $setup) {
+        Write-Step (T 'Running install.py of the node' 'Ejecutando install.py del nodo')
+        Push-Location -LiteralPath $Dir
+        & $Py -s install.py | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Err 'install.py'; $ok = $false }
+        Pop-Location
+    }
+    return $ok
+}
+
+function Install-CustomNode([string]$Text) {
+    $n = ConvertFrom-NodeUrl $Text
+    if (-not $n) { Write-Err (T 'That is not the URL of a repository. Example: https://github.com/AcademiaSD/comfyui_AcademiaSD' 'Eso no es la URL de un repositorio. Ejemplo: https://github.com/AcademiaSD/comfyui_AcademiaSD'); return $false }
+    if ($n.Name -match '^comfyui-manager$') { Write-Ok (T 'ComfyUI-Manager is already built into this ComfyUI.' 'ComfyUI-Manager ya viene integrado en este ComfyUI.'); return $true }
+    $nodes = Join-Path $Comfy 'custom_nodes'
+    $dir = Join-Path $nodes $n.Name
+    foreach ($d in "$dir.disabled", (Join-Path $nodes ".disabled\$($n.Name)")) {
+        if (Test-Path -LiteralPath $d) { Write-Warn "$(T 'This node is installed but disabled. Enable it from the Manager' 'Este nodo esta instalado pero desactivado. Activalo desde el Manager'): $d"; return $false }
+    }
+    if (Test-Path -LiteralPath $dir) {
+        if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { Write-Warn "$(T 'The folder already exists and was not installed with git, it is not touched' 'La carpeta ya existe y no se instalo con git, no se toca'): $dir"; return $false }
+        Write-Warn (T "$($n.Name) is already installed." "$($n.Name) ya esta instalado.")
+        if (-not (Ask-YesNo (T 'Update it?' 'Actualizarlo?') $true)) { return $true }
+        git -C "$dir" pull --ff-only | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Err (T 'It could not be updated (it may have local changes). Nothing was lost.' 'No se pudo actualizar (quiza tiene cambios locales). No se ha perdido nada.'); return $false }
+    } else {
+        Write-Step "$(T 'Downloading' 'Descargando') $($n.Url)"
+        $a = @('clone', '--recursive')
+        if ($n.Branch) { $a += @('--branch', $n.Branch) }
+        git @a $n.Url "$dir" | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Err (T 'Download failed: check the URL (private repositories are not supported).' 'Fallo la descarga: revisa la URL (no admite repositorios privados).'); return $false }
+        if (-not (Test-Path -LiteralPath (Join-Path $dir '__init__.py'))) { Write-Warn (T 'This repository has no __init__.py: it may not be a ComfyUI node.' 'Este repositorio no tiene __init__.py: puede que no sea un nodo de ComfyUI.') }
+    }
+    $ok = Install-NodeRequirements $dir
+    Write-Host ""
+    if ($ok) { Write-Ok (T "$($n.Name) is ready. Restart ComfyUI to use it." "$($n.Name) esta listo. Reinicia ComfyUI para usarlo.") }
+    else { Write-Warn (T "$($n.Name) was downloaded, but some of its packages are missing." "$($n.Name) se ha descargado, pero le faltan paquetes.") }
+    return $ok
+}
+
+function Install-Mcp {
+    Write-Step (T 'Installing the official ComfyUI MCP (comfy-mcp)' 'Instalando el MCP oficial de ComfyUI (comfy-mcp)')
+    $dir = Join-Path $Tools 'mcp'
+    $envDir = Join-Path $dir 'env'
+    $envPy = Join-Path $envDir 'Scripts\python.exe'
+    $start = Join-Path $Tools 'mcp_start.py'
+    if (-not (Test-Path $start)) { Write-Err (T 'Missing _tools\mcp_start.py: extract the whole ZIP.' 'Falta _tools\mcp_start.py: descomprime el ZIP completo.'); return $false }
+    $busy = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { "$($_.CommandLine)".IndexOf($start, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+    if ($busy.Count) { Write-Warn (T 'The MCP is being used. Close your AI agent (and the MCP server window) and try again.' 'El MCP se esta usando. Cierra tu agente de IA (y la ventana del servidor MCP) y vuelve a intentarlo.'); return $false }
+    New-Item -ItemType Directory -Force $dir | Out-Null
+
+    # its own environment: it needs other versions of some packages of ComfyUI
+    $works = $false
+    if (Test-Path $envPy) { & $envPy -c "import sys" 2>$null; $works = ($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $envDir 'Scripts\comfy.exe')) }
+    if (-not $works) {
+        & $UvExe venv --clear --python "$Py" "$envDir" | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Err 'uv venv'; return $false }
+    }
+    [string[]]$reinstall = if ($works -and (Get-Content (Join-Path $dir 'folder.txt') -ErrorAction SilentlyContinue) -eq $Base) { @() } else { @('--reinstall') }
+    & $UvExe pip install -U @reinstall --python "$envPy" comfy-mcp 'comfy-cli>=1.14.0' | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Err (T 'The MCP could not be installed.' 'No se pudo instalar el MCP.'); return $false }
+    Set-Content (Join-Path $dir 'folder.txt') $Base -Encoding UTF8
+
+    # comfy-cli looks for <VIRTUAL_ENV>\Scripts\python.exe: this link takes it to python_embeded
+    $link = Join-Path $dir 'comfy_python\Scripts'
+    New-Item -ItemType Directory -Force (Split-Path $link) | Out-Null
+    if (Test-Path -LiteralPath $link) { [IO.Directory]::Delete($link, $false) }   # only the link
+    cmd /c mklink /J "$link" "$PyDir" | Out-Null
+
+    Write-Info (T 'Testing the MCP...' 'Probando el MCP...')
+    $r = & $envPy "$start" --check
+    if ($LASTEXITCODE -ne 0) { Write-Err (T 'The MCP does not answer.' 'El MCP no responde.'); return $false }
+    Write-Ok "$r"
+
+    $bat = @"
+@echo off
+title ComfyUI MCP server - AcademiaSD
+cd /d "%~dp0"
+echo ComfyUI MCP   URL: http://127.0.0.1:8765/mcp   (Streamable HTTP, no user, no password, only this PC)
+echo Start ComfyUI too with run_ComfyUI.bat / Inicia tambien ComfyUI con run_ComfyUI.bat
+echo Close this window to stop it / Cierra esta ventana para pararlo
+"%~dp0_tools\mcp\env\Scripts\python.exe" "%~dp0_tools\mcp_start.py" --http
+pause
+"@
+    Set-Content (Join-Path $Base 'run_MCP_Server.bat') ($bat -replace "`r?`n", "`r`n") -Encoding ASCII
+    Show-McpData $envPy $start
+    return $true
+}
+
+function Show-McpData([string]$EnvPy, [string]$Start) {
+    $json = "{`n  `"mcpServers`": {`n    `"comfyui`": {`n      `"command`": `"$($EnvPy.Replace('\', '\\'))`",`n      `"args`": [`"$($Start.Replace('\', '\\'))`"]`n    }`n  }`n}"
+    $url = 'http://127.0.0.1:8765/mcp'
+    $txt = @"
+$(T 'CONNECT YOUR AI AGENT TO COMFYUI (MCP)' 'CONECTA TU AGENTE DE IA CON COMFYUI (MCP)')
+=====================================================================
+$(T 'ComfyUI must be open (run_ComfyUI.bat). Choose ONE of these ways, restart the agent and ask it:' 'ComfyUI tiene que estar abierto (run_ComfyUI.bat). Elige UNA de estas formas, reinicia el agente y pidele:')
+$(T '"Check that my ComfyUI is running and list my models"' '"Comprueba que mi ComfyUI funciona y dime que modelos tengo"')
+
+A) Claude Code
+claude mcp add --scope user comfyui -- "$EnvPy" "$Start"
+
+B) Codex
+codex mcp add comfyui -- "$EnvPy" "$Start"
+
+C) Claude Desktop, Cursor, Windsurf, Cline, LM Studio... $(T '(add it to its MCP JSON file)' '(anadelo a su archivo JSON de MCP)')
+$json
+
+D) $(T 'Agents that ask for a URL: open run_MCP_Server.bat first' 'Agentes que piden una URL: abre antes run_MCP_Server.bat')
+$(T 'Type' 'Tipo')      : Streamable HTTP
+URL       : $url
+IP        : 127.0.0.1
+$(T 'Port     ' 'Puerto   ') : 8765
+$(T 'User     ' 'Usuario  ') : $(T '(none)' '(ninguno)')
+$(T 'Password ' 'Clave    ') : $(T '(none)' '(ninguna)')
+
+$(T 'The MCP has no password, so it only accepts connections from this PC.' 'El MCP no tiene clave, por eso solo acepta conexiones de este PC.')
+$(T 'If you move or rename this folder, run this option again.' 'Si mueves o renombras esta carpeta, repite esta opcion.')
+"@
+    $file = Join-Path $Tools 'mcp\MCP_connection.txt'
+    [IO.File]::WriteAllText($file, ($txt -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
+    Write-Host ""; Write-Host $txt; Write-Host ""
+    Write-Ok "$(T 'Saved in' 'Guardado en') $file"
+    if (-not $Unattended) { Start-Process notepad.exe "`"$file`"" }
+}
+
+function Show-ExtraMenu {
+    while ($true) {
+        Write-Host ""
+        Write-Host "    1. $(T 'Install a custom node from its URL' 'Instalar un custom node con su URL')"
+        Write-Host "    2. $(T 'Install / update the ComfyUI MCP (control ComfyUI from an AI agent)' 'Instalar / actualizar el MCP de ComfyUI (controlar ComfyUI desde un agente de IA)')"
+        Write-Host "    0. $(T 'Exit' 'Salir')"
+        Write-Host ""
+        $o = Read-Host "    $(T 'Option' 'Opcion')"
+        if ($null -eq $o) { return }
+        switch ($o.Trim()) {
+            '1' {
+                Write-Info (T 'Custom nodes run code on your PC: install only those you trust.' 'Los custom nodes ejecutan codigo en tu PC: instala solo los que sean de confianza.')
+                $u = Read-Host "    $(T 'URL of the node (Enter = back)' 'URL del nodo (Enter = volver)')"
+                if ("$u".Trim()) { Install-CustomNode $u | Out-Null }
+            }
+            '2' { Install-Mcp | Out-Null }
+            '0' { return }
+        }
+    }
 }
 
 function Show-Banner([string]$Title) {
@@ -1124,6 +1324,18 @@ switch ($Mode) {
         Install-Uv
         Set-ToolsEnvironment
         if (-not (Install-Sage)) { exit 1 }
+    }
+
+    'Extra' {
+        Show-Banner (T 'Extra tools' 'Herramientas extra')
+        if (-not (Test-Path $Py) -or -not (Test-Path (Join-Path $Comfy 'main.py'))) { Stop-WithError (T 'ComfyUI is not installed here. Run 1_Install_ComfyUI_AcademiaSD.bat first.' 'ComfyUI no esta instalado aqui. Ejecuta primero 1_Install_ComfyUI_AcademiaSD.bat.') }
+        Install-Git
+        Install-Uv
+        Set-ToolsEnvironment
+        $env:GCM_INTERACTIVE = 'never'
+        if ($NodeUrl) { if (-not (Install-CustomNode $NodeUrl)) { exit 1 } }
+        elseif ($InstallMcp) { if (-not (Install-Mcp)) { exit 1 } }
+        else { Show-ExtraMenu }
     }
 }
 exit 0

@@ -35,6 +35,7 @@ An internet connection is required, and the first installation downloads several
 | `3_Edit_Model_Paths.bat` | Use models from Forge, A1111, another ComfyUI or a central folder |
 | `4_Launch_Options.bat` | Check boxes for the launch options, with an AUTO button for your hardware |
 | `5_Convert_Old_ComfyUI.bat` | Converts or repairs an old installation |
+| `6_Extra_Tools.bat` | Menu: install a custom node from its URL, or the ComfyUI MCP for AI agents |
 | `Update_ComfyUI.bat` | Updates ComfyUI |
 
 ## Convert an old installation
@@ -51,6 +52,16 @@ An internet connection is required, and the first installation downloads several
 3. Run `5_Convert_Old_ComfyUI.bat`. Do not run number 1.
 
 The old Python and `.bat` files are moved to `_old\`, not deleted. If ComfyUI cannot start after the conversion, the old Python is put back (the ComfyUI code update is not reverted). Delete `_old\` once you have checked that everything works.
+
+## Extra tools
+
+Run `6_Extra_Tools.bat` and choose an option:
+
+1. **Install a custom node from its URL**, with or without `.git` (for example `https://github.com/AcademiaSD/comfyui_AcademiaSD`). It also installs the packages of the node without replacing your PyTorch. If the node is already installed, it offers to update it. Custom nodes run code on your PC: install only those you trust.
+2. **Install or update the ComfyUI MCP**, to control your ComfyUI from Claude Code, Codex, Claude Desktop, Cursor and other AI agents. It installs the official [comfy-mcp](https://github.com/Comfy-Org/comfy-mcp) (beta) in its own environment and shows the data to connect your agent, also saved in `_tools\mcp\MCP_connection.txt`.
+   - Most agents start the MCP by themselves: no IP, user or password.
+   - For agents that ask for a URL, open `run_MCP_Server.bat` and use `http://127.0.0.1:8765/mcp` (Streamable HTTP). It has no password, so it only accepts connections from the same PC.
+   - ComfyUI must be open. If you move the folder, run the option again.
 
 ---
 
@@ -89,6 +100,7 @@ Hace falta conexión a internet, y la primera instalación descarga varios GB.
 | `3_Edit_Model_Paths.bat` | Usa los modelos de Forge, A1111, otro ComfyUI o una carpeta central |
 | `4_Launch_Options.bat` | Casillas para las opciones de lanzamiento, con botón AUTO según tu equipo |
 | `5_Convert_Old_ComfyUI.bat` | Convierte o repara una instalación antigua |
+| `6_Extra_Tools.bat` | Menú: instalar un custom node con su URL, o el MCP de ComfyUI para agentes de IA |
 | `Update_ComfyUI.bat` | Actualiza ComfyUI |
 
 ### Convertir una instalación antigua
@@ -98,3 +110,13 @@ Hace falta conexión a internet, y la primera instalación descarga varios GB.
 3. Ejecuta `5_Convert_Old_ComfyUI.bat`. No ejecutes el número 1.
 
 El Python y los `.bat` antiguos pasan a `_old\`, no se borran. Si ComfyUI no puede arrancar tras la conversión, vuelve el Python antiguo (la actualización del código de ComfyUI no se deshace). Borra `_old\` cuando compruebes que todo funciona.
+
+### Herramientas extra
+
+Ejecuta `6_Extra_Tools.bat` y elige una opción:
+
+1. **Instalar un custom node con su URL**, con o sin `.git` (por ejemplo `https://github.com/AcademiaSD/comfyui_AcademiaSD`). También instala los paquetes del nodo sin cambiar tu PyTorch. Si ya está instalado, ofrece actualizarlo. Los custom nodes ejecutan código en tu PC: instala solo los que sean de confianza.
+2. **Instalar o actualizar el MCP de ComfyUI**, para controlar tu ComfyUI desde Claude Code, Codex, Claude Desktop, Cursor y otros agentes de IA. Instala el oficial [comfy-mcp](https://github.com/Comfy-Org/comfy-mcp) (beta) en su propio entorno y muestra los datos para conectar tu agente, que también guarda en `_tools\mcp\MCP_connection.txt`.
+   - La mayoría de agentes inician el MCP ellos mismos: sin IP, usuario ni clave.
+   - Para los agentes que piden una URL, abre `run_MCP_Server.bat` y usa `http://127.0.0.1:8765/mcp` (Streamable HTTP). No tiene clave, por eso solo acepta conexiones del mismo PC.
+   - ComfyUI tiene que estar abierto. Si mueves la carpeta, repite la opción.
