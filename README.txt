@@ -1,6 +1,7 @@
 ComfyUI Portable Installer (uv) - by AcademiaSD
 https://www.youtube.com/@Academia_SD
 Linux: https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer
+Mac (beta): https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer
 =====================================================================
 
 [EN] HOW TO USE

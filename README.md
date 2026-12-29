@@ -2,7 +2,7 @@
 
 **One-click, fully portable [ComfyUI](https://github.com/Comfy-Org/ComfyUI) for Windows, powered by [uv](https://github.com/astral-sh/uv).** No need to install Python or Git, and no administrator rights: everything stays inside one folder.
 
-By [AcademiaSD](https://www.youtube.com/@Academia_SD) · [Español](#español) · [Linux version](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer)
+By [AcademiaSD](https://www.youtube.com/@Academia_SD) · [Español](#español) · [Linux version](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer) · [Mac version (beta)](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer)
 
 > Windows only. This is a community installer, not an official ComfyUI project.
 
@@ -63,6 +63,13 @@ Run `6_Extra_Tools.bat` and choose an option (option 3 switches between English 
    - For agents that ask for a URL, open `run_MCP_Server.bat` and use `http://127.0.0.1:8765/mcp` (Streamable HTTP). It has no password, so it only accepts connections from the same PC.
    - ComfyUI must be open. If you move the folder, run the option again.
 
+## Other versions
+
+| System | Repository | Download |
+|---|---|---|
+| Linux | [AcademiaSD_ComfyUI-Linux-Portable-Installer](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer) | [ZIP](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer/archive/refs/heads/main.zip) |
+| Mac (beta) | [AcademiaSD_ComfyUI-Mac-Portable-Installer](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer) | [ZIP](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer/archive/refs/heads/main.zip) |
+
 ---
 
 ## Español
@@ -120,3 +127,10 @@ Ejecuta `6_Extra_Tools.bat` y elige una opción (la 3 cambia entre español e in
    - La mayoría de agentes inician el MCP ellos mismos: sin IP, usuario ni clave.
    - Para los agentes que piden una URL, abre `run_MCP_Server.bat` y usa `http://127.0.0.1:8765/mcp` (Streamable HTTP). No tiene clave, por eso solo acepta conexiones del mismo PC.
    - ComfyUI tiene que estar abierto. Si mueves la carpeta, repite la opción.
+
+### Otras versiones
+
+| Sistema | Repositorio | Descarga |
+|---|---|---|
+| Linux | [AcademiaSD_ComfyUI-Linux-Portable-Installer](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer) | [ZIP](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Linux-Portable-Installer/archive/refs/heads/main.zip) |
+| Mac (beta) | [AcademiaSD_ComfyUI-Mac-Portable-Installer](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer) | [ZIP](https://github.com/AcademiaSD/AcademiaSD_ComfyUI-Mac-Portable-Installer/archive/refs/heads/main.zip) |
